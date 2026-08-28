@@ -120,7 +120,12 @@ int       CARCHFS::archfs_open     (struct _reent *r, void *fileStruct, const ch
 		return -1;
 	}
 
-	std::filesystem::path const p(path);
+	char* colonPos = strchr(path, ':');
+    if (colonPos) path = colonPos + 1;
+
+    std::string reqpath = path;
+    if (!reqpath.empty() && reqpath[0] == '/')
+        reqpath = reqpath.substr(1);
 	
     auto lk = std::scoped_lock(priv->session_mutex);
 	priv_file->arch_ctx = archive_read_new();
@@ -146,9 +151,9 @@ int       CARCHFS::archfs_open     (struct _reent *r, void *fileStruct, const ch
 			archive_read_free(priv_file->arch_ctx);
 			return -1;
 		}
-		if(p.filename() == std::string(archive_entry_pathname(priv_file->entry))){
-			break;
-		}
+		if(reqpath == std::string(archive_entry_pathname(priv_file->entry))){
+            break;
+        }
 	
 	}
 	
